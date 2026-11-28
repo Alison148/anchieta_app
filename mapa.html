@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mapa e calibração — RA Campus Anchieta</title>
+  <meta name="theme-color" content="#0b3d91">
+  <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <style>
+    :root { --azul:#0b3d91; --amarelo:#fbc02d; --vermelho:#e53935; --verde:#43a047; font-family: system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { display: flex; flex-direction: column; background: #f4f6fb; color: #1b1f2a; }
+    header { background: var(--azul); color: #fff; padding: calc(10px + env(safe-area-inset-top,0px)) 14px 10px; display: flex; align-items: center; gap: 10px; }
+    header h1 { font-size: 17px; margin: 0; flex: 1; }
+    header a { color: #ffe082; font-weight: 700; text-decoration: none; font-size: 14px; }
+    #mapa { flex: 1 1 52%; min-height: 260px; }
+    #painel { flex: 1 1 48%; overflow-y: auto; padding: 12px 14px calc(16px + env(safe-area-inset-bottom,0px)); }
+    h2 { font-size: 15px; margin: 4px 0 8px; }
+    .status { font-size: 13.5px; background: #fff; border-radius: 10px; padding: 8px 10px; border: 1px solid #dde3ef; margin-bottom: 10px; }
+    .ponto { background: #fff; border: 1px solid #dde3ef; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+    .ponto .topo { display: flex; align-items: center; gap: 8px; }
+    .sigla { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; flex: none; }
+    .ponto b { font-size: 15px; }
+    .ponto .dist { margin-left: auto; font-weight: 700; color: var(--azul); font-size: 14px; }
+    .ponto .coord { font: 12px ui-monospace, Menlo, Consolas, monospace; color: #5b6475; margin: 6px 0; }
+    .ponto .tag { font-size: 11px; padding: 2px 6px; border-radius: 6px; background: #e8f5e9; color: #2e7d32; font-weight: 700; }
+    .ponto .tag.off { background: #eceff1; color: #607d8b; }
+    .acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+    button, .botao { font: inherit; font-size: 13.5px; font-weight: 700; padding: 8px 10px; border-radius: 9px; border: 1px solid #c7d0e2; background: #f3f6fc; color: #1b1f2a; cursor: pointer; text-decoration: none; }
+    button.principal, .botao.principal { background: var(--azul); color: #fff; border-color: var(--azul); }
+    button:disabled { opacity: .5; }
+    textarea { width: 100%; height: 150px; font: 12px ui-monospace, Menlo, Consolas, monospace; border-radius: 10px; border: 1px solid #c7d0e2; padding: 8px; }
+    .nota { font-size: 12.5px; color: #5b6475; line-height: 1.4; }
+    .pino-mapa { background: none; border: none; }
+    .pino-mapa .p { position: relative; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+    .pino-mapa .p span { position: absolute; inset: 0; display: grid; place-items: center; transform: rotate(45deg); color: #fff; font-weight: 800; font-size: 12px; }
+    .rotulo-mapa { font-weight: 800; font-size: 12.5px; }
+    .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🗺️ Mapa e calibração</h1>
+    <a href="index.html">← Voltar à RA</a>
+  </header>
+  <div id="mapa"></div>
+  <section id="painel">
+    <div id="status" class="status">Localização: aguardando permissão…</div>
+    <p class="nota">Toque no mapa para abrir a <b>RA simulando estar naquele ponto</b>. Os círculos tracejados têm 50 m de raio (distância mínima pedida na atividade).</p>
+
+    <h2>Pontos mapeados</h2>
+    <div id="lista"></div>
+
+    <h2>Calibração no campus</h2>
+    <p class="nota">Se um pino aparecer deslocado, pare na <b>entrada do prédio</b> (ao ar livre) e toque em <b>“Gravar minha posição”</b>. O celular faz várias leituras do GPS e guarda a média neste aparelho. Para levar a correção para o código, use “Exportar”.</p>
+    <div class="acoes">
+      <button id="btn-exportar" type="button">Exportar coordenadas</button>
+      <button id="btn-limpar" type="button">Apagar calibrações</button>
+    </div>
+    <textarea id="saida" hidden readonly></textarea>
+  </section>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="js/pontos.js"></script>
+  <script src="js/geo.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    const $ = (s) => document.querySelector(s);
+    let minhaPos = null, minhaPrec = null, gravando = false;
+    const ATIVOS = PONTOS.filter((p) => p.ativo !== false);
+    let pontos = Calibracao.aplicar(ATIVOS);
+
+    const mapa = L.map("mapa", { zoomControl: true }).setView([-23.2141, -46.8925], 17);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 20, maxNativeZoom: 19,
+      attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(mapa);
+
+    const camada = L.layerGroup().addTo(mapa);
+    function iconePino(p) {
+      const cor = p.ativo === false ? "#90a4ae" : p.cor;
+      return L.divIcon({ className: "pino-mapa", html: `<div class="p" style="background:${cor}"><span>${p.sigla}</span></div>`, iconSize: [30, 30], iconAnchor: [15, 34] });
+    }
+    function desenharPontos() {
+      camada.clearLayers();
+      pontos.forEach((p) => {
+        L.circle([p.lat, p.lon], { radius: 50, color: p.ativo === false ? "#90a4ae" : p.cor, weight: 1.5, dashArray: "5 5", fillOpacity: 0.06 }).addTo(camada);
+        L.marker([p.lat, p.lon], { icon: iconePino(p) })
+          .bindTooltip(p.nome + (p.ativo === false ? " (desativado)" : ""), { permanent: true, direction: "top", offset: [0, -34], className: "rotulo-mapa" })
+          .addTo(camada);
+      });
+    }
+
+    let marcadorEu = null, circuloEu = null;
+    function atualizarEu() {
+      if (!minhaPos) return;
+      const ll = [minhaPos.lat, minhaPos.lon];
+      if (!marcadorEu) {
+        marcadorEu = L.circleMarker(ll, { radius: 8, color: "#fff", weight: 3, fillColor: "#1e88e5", fillOpacity: 1 }).addTo(mapa).bindTooltip("Você");
+        circuloEu = L.circle(ll, { radius: minhaPrec || 10, color: "#1e88e5", weight: 1, fillOpacity: 0.12 }).addTo(mapa);
+      } else {
+        marcadorEu.setLatLng(ll);
+        circuloEu.setLatLng(ll).setRadius(minhaPrec || 10);
+      }
+    }
+
+    function desenharLista() {
+      const calib = Calibracao.ler();
+      $("#lista").innerHTML = pontos.map((p) => {
+        const d = minhaPos ? Geo.formatarDistancia(Geo.distancia(minhaPos, p)) : "";
+        const tag = p.ativo === false ? '<span class="tag off">desativado</span>' : (calib[p.id] ? '<span class="tag">calibrado</span>' : "");
+        return `<div class="ponto" data-id="${p.id}">
+          <div class="topo"><span class="sigla" style="background:${p.ativo === false ? "#90a4ae" : p.cor}">${p.sigla}</span><b>${p.nome}</b> ${tag}<span class="dist">${d}</span></div>
+          <div class="coord">${p.lat.toFixed(6)}, ${p.lon.toFixed(6)} · altura ≈ ${p.altura} m</div>
+          <div class="acoes">
+            <button class="principal" data-acao="gravar" ${minhaPos ? "" : "disabled"}>📍 Gravar minha posição</button>
+            ${calib[p.id] ? '<button data-acao="original">↺ Original</button>' : ""}
+            <a class="botao" href="#" data-acao="ver">Ver no mapa</a>
+          </div></div>`;
+      }).join("");
+    }
+
+    $("#lista").addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-acao]");
+      if (!b) return;
+      ev.preventDefault();
+      const id = b.closest(".ponto").dataset.id;
+      const p = pontos.find((x) => x.id === id);
+      if (b.dataset.acao === "ver") mapa.setView([p.lat, p.lon], 19);
+      if (b.dataset.acao === "original") { Calibracao.remover(id); recarregar(); }
+      if (b.dataset.acao === "gravar") gravarPosicao(p, b);
+    });
+
+    // média ponderada (1/precisão²) de várias leituras do GPS
+    function gravarPosicao(p, botao) {
+      if (gravando) return;
+      gravando = true;
+      const leituras = [];
+      const fim = Date.now() + 10000;
+      botao.disabled = true;
+      const id = navigator.geolocation.watchPosition((pos) => {
+        const c = pos.coords;
+        if (c.accuracy <= 40) leituras.push(c);
+        botao.textContent = `Lendo GPS… ${leituras.length} leituras (±${Math.round(c.accuracy)} m)`;
+      }, () => {}, { enableHighAccuracy: true, maximumAge: 0 });
+      const t = setInterval(() => {
+        if (Date.now() < fim && leituras.length < 15) return;
+        clearInterval(t);
+        navigator.geolocation.clearWatch(id);
+        gravando = false;
+        if (!leituras.length) { alert("Não houve leituras com precisão de até 40 m. Vá para um local mais aberto e tente de novo."); desenharLista(); return; }
+        let sw = 0, la = 0, lo = 0, pm = 0;
+        leituras.forEach((c) => { const w = 1 / (c.accuracy * c.accuracy); sw += w; la += c.latitude * w; lo += c.longitude * w; pm += c.accuracy; });
+        Calibracao.gravar(p.id, la / sw, lo / sw, pm / leituras.length);
+        alert(`${p.nome}: posição gravada (${leituras.length} leituras, precisão média ±${Math.round(pm / leituras.length)} m).`);
+        recarregar();
+      }, 500);
+    }
+
+    function recarregar() {
+      pontos = Calibracao.aplicar(ATIVOS);
+      desenharPontos();
+      desenharLista();
+    }
+
+    $("#btn-exportar").addEventListener("click", () => {
+      const txt = pontos.map((p) => `  // ${p.nome}\n  lat: ${p.lat.toFixed(7)}, lon: ${p.lon.toFixed(7)},`).join("\n");
+      $("#saida").hidden = false;
+      $("#saida").value = "/* Cole estes valores em js/pontos.js */\n" + txt;
+      $("#saida").select();
+      try { navigator.clipboard.writeText($("#saida").value); } catch (e) {}
+    });
+    $("#btn-limpar").addEventListener("click", () => {
+      if (confirm("Apagar todas as calibrações gravadas neste aparelho?")) { Calibracao.limpar(); recarregar(); }
+    });
+
+    mapa.on("click", (ev) => {
+      const { lat, lng } = ev.latlng;
+      const linhas = pontos.filter((p) => p.ativo !== false)
+        .map((p) => `${p.nome}: <b>${Geo.formatarDistancia(Geo.distancia({ lat, lon: lng }, p))}</b>`).join("<br>");
+      L.popup().setLatLng(ev.latlng).setContent(
+        `<div style="font-size:13px;line-height:1.45">${linhas}<br><a class="botao principal" style="display:inline-block;margin-top:8px" href="index.html?sim=${lat.toFixed(7)},${lng.toFixed(7)}">Abrir RA simulando aqui</a></div>`
+      ).openOn(mapa);
+    });
+
+    if (navigator.geolocation) {
+      navigator.geolocation.watchPosition((pos) => {
+        minhaPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        minhaPrec = pos.coords.accuracy;
+        $("#status").innerHTML = `Você: ${minhaPos.lat.toFixed(6)}, ${minhaPos.lon.toFixed(6)} · precisão ±${Math.round(minhaPrec)} m`;
+        atualizarEu();
+        if (!gravando) desenharLista();
+      }, (e) => { $("#status").textContent = "Localização indisponível (" + e.message + "). O mapa continua funcionando."; },
+      { enableHighAccuracy: true, maximumAge: 0 });
+    }
+
+    recarregar();
+  })();
+  </script>
+</body>
+</html>

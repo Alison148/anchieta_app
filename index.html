@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>RA Campus Anchieta — Realidade Aumentada Markerless</title>
+  <meta name="description" content="App de Realidade Aumentada markerless (por GPS) que mostra a localização dos prédios do Campus Prof. Pedro C. Fornari — UniAnchieta.">
+  <meta name="theme-color" content="#0b3d91">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icone-192.png">
+  <link rel="stylesheet" href="css/estilo.css">
+
+  <!-- Bibliotecas (cópias locais, versões fixas) -->
+  <script src="vendor/aframe-1.3.0.min.js"></script>
+  <script src="vendor/ar-threex-location-only-3.4.8.js"></script>
+  <script src="vendor/aframe-ar-new-location-only-3.4.8.js"></script>
+
+  <!-- Código do projeto -->
+  <script src="js/pontos.js"></script>
+  <script src="js/geo.js"></script>
+  <script src="js/contornos-campus.js"></script>
+  <script src="js/componentes.js"></script>
+  <script src="js/app.js"></script>
+</head>
+<body>
+  <!-- Vídeo da câmera traseira (fundo da RA) -->
+  <video id="video-camera" autoplay playsinline muted></video>
+
+  <!-- A cena A-Frame é criada aqui depois do toque em "Iniciar" -->
+  <div id="area-cena"></div>
+
+  <!-- ===================== TELA INICIAL ===================== -->
+  <section id="tela-inicial">
+    <div class="cartao-inicial">
+      <img src="assets/icone.svg" alt="" class="logo">
+      <h1>RA Campus Anchieta</h1>
+      <p class="sub">Realidade Aumentada <b>markerless</b> por GPS — Campus Prof. Pedro C. Fornari</p>
+
+      <p>Aponte a câmera para o campus: cada prédio aparece com um <b>pino de localização</b> e o <b>nome logo acima</b>, com a distância até você.</p>
+
+      <ul id="lista-inicial" class="lista-pontos"></ul>
+
+      <p id="info-sim" class="info-sim" hidden></p>
+      <p id="aviso-https" class="aviso-https" hidden>⚠️ Abra este app por um endereço <b>https://</b>. Sem HTTPS o navegador bloqueia câmera, GPS e bússola.</p>
+
+      <button id="btn-iniciar" class="btn primario" type="button">Iniciar RA</button>
+
+      <details class="opcoes">
+        <summary>Testar sem estar no campus (simulação)</summary>
+        <label for="sel-simulacao">Simular que estou em:</label>
+        <select id="sel-simulacao"></select>
+        <button id="btn-simular" class="btn" type="button">Abrir simulação</button>
+        <p class="nota">No computador: arraste o mouse ou use as setas ← → para girar.</p>
+      </details>
+
+      <p class="rodape">
+        <a href="mapa.html">🗺️ Mapa e calibração</a> ·
+        <a href="sobre.html">ℹ️ Sobre o projeto</a>
+      </p>
+      <p class="dicas">Permita <b>câmera</b>, <b>localização</b> e <b>movimento</b> quando o navegador pedir. Use ao ar livre, segurando o celular em pé.</p>
+    </div>
+  </section>
+
+  <!-- ===================== HUD (sobre a câmera) ===================== -->
+  <section id="hud" hidden>
+    <header id="barra-topo">
+      <div class="linha1">
+        <span id="modo" class="modo">AO VIVO</span>
+        <span id="gps" class="gps espera">Procurando GPS…</span>
+      </div>
+      <div class="linha2">
+        <span class="rotulo-rumo">Rumo</span> <b id="rumo">—</b>
+        <span id="contador-box" class="contador">Localizados <b id="contador">0/5</b></span>
+      </div>
+    </header>
+
+    <canvas id="radar" aria-label="Radar dos prédios"></canvas>
+
+    <div id="mira" aria-hidden="true">
+      <div class="anel"></div>
+      <div id="mira-nome"></div>
+    </div>
+
+    <div id="chegada" hidden></div>
+
+    <div id="faixa-alinhar" hidden>
+      <p><b>Calibrar bússola:</b> aponte a mira (centro da tela) para um prédio que você está vendo e toque no cartão dele abaixo.</p>
+      <div class="botoes">
+        <button id="btn-zerar-ajuste" class="btn mini" type="button">Zerar ajuste</button>
+        <button id="btn-cancelar-alinhar" class="btn mini" type="button">Cancelar</button>
+      </div>
+    </div>
+
+    <nav id="cartoes" aria-label="Prédios"></nav>
+
+    <div class="botoes-flutuantes">
+      <button id="btn-alinhar" class="btn-redondo" type="button" title="Calibrar bússola">🧭</button>
+      <button id="btn-menu" class="btn-redondo" type="button" title="Menu">☰</button>
+    </div>
+
+    <div id="menu" hidden>
+      <h2>Menu</h2>
+      <a class="btn" href="mapa.html">🗺️ Mapa e calibração</a>
+      <a class="btn" href="sobre.html">ℹ️ Sobre o projeto</a>
+      <label for="menu-sim">Modo simulação</label>
+      <select id="menu-sim"></select>
+      <button id="btn-reiniciar-localizados" class="btn" type="button">Zerar "localizados"</button>
+      <a class="btn" href="index.html">⟳ Recomeçar</a>
+      <button id="btn-fechar-menu" class="btn primario" type="button">Fechar</button>
+    </div>
+  </section>
+
+  <div id="avisos" aria-live="polite"></div>
+</body>
+</html>

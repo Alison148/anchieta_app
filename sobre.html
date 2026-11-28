@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sobre — RA Campus Anchieta</title>
+  <meta name="theme-color" content="#0b3d91">
+  <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+  <style>
+    :root { --azul:#0b3d91; --amarelo:#fbc02d; font-family: system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+    body { margin: 0; background: #f4f6fb; color: #1b1f2a; line-height: 1.55; }
+    header { background: var(--azul); color: #fff; padding: calc(16px + env(safe-area-inset-top,0px)) 18px 18px; }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 4px 0 0; color: #ffe082; }
+    main { max-width: 760px; margin: 0 auto; padding: 16px 18px 40px; }
+    h2 { font-size: 17px; color: var(--azul); margin: 22px 0 6px; }
+    ul { padding-left: 20px; }
+    code { background: #e8edf7; padding: 1px 5px; border-radius: 5px; font-size: 13.5px; }
+    a { color: var(--azul); font-weight: 600; }
+    .caixa { background: #fff; border: 1px solid #dde3ef; border-radius: 12px; padding: 12px 14px; }
+    .voltar { display: inline-block; margin-top: 10px; color: #ffe082; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>RA Campus Anchieta</h1>
+    <p>Atividade 03 — Realidade Aumentada Markerless · Grupo Anchieta · Prof. Clayton Valdo</p>
+    <a class="voltar" href="index.html">← Voltar à RA</a>
+  </header>
+  <main>
+    <h2>O que o app faz</h2>
+    <p>Usando apenas o <b>GPS</b>, a <b>bússola</b> e a <b>câmera</b> do celular — sem marcadores impressos (RA <i>markerless</i>) —, o app mostra sobre a imagem da câmera um <b>pino de localização</b> em cada prédio do Campus Prof. Pedro C. Fornari, com o <b>nome do prédio logo acima</b> e a distância até o usuário.</p>
+
+    <h2>Pontos mapeados</h2>
+    <ul>
+      <li>Prédio 1, Prédio 2, Prédio 3 e Prédio 4</li>
+      <li>Anfiteatro</li>
+    </ul>
+    <p>Os cinco pontos ficam a pelo menos <b>86 m</b> um do outro (requisito: 50 m) e são detectados a qualquer distância entre 0 e 1,5 km.</p>
+
+    <h2>Tecnologias</h2>
+    <ul>
+      <li><b>A-Frame 1.3.0</b> — framework WebXR/three.js para a cena 3D.</li>
+      <li><b>AR.js 3.4.8</b> (módulo <i>location-based</i>) — componentes <code>gps-new-camera</code> e <code>gps-new-entity-place</code>.</li>
+      <li><b>Geolocation API</b>, <b>DeviceOrientation API</b> e <b>getUserMedia</b> do navegador.</li>
+      <li><b>Leaflet 1.9.4</b> + <b>OpenStreetMap</b> — mapa e calibração.</li>
+      <li>Correção de <b>declinação magnética</b> (−21,9°, NOAA WMM-2025) para converter a bússola (norte magnético) em norte verdadeiro.</li>
+    </ul>
+
+    <h2>Como usar</h2>
+    <ol>
+      <li>Abra o endereço <b>https://</b> do app no celular (Chrome no Android ou Safari no iPhone).</li>
+      <li>Toque em <b>Iniciar RA</b> e permita câmera, localização e movimento.</li>
+      <li>Segure o celular em pé e gire devagar: os pinos aparecem sobre os prédios. Ao centralizar um pino na mira, ele é marcado como <b>localizado</b>.</li>
+      <li>Se os pinos estiverem girados, toque em 🧭, aponte a mira para um prédio que você vê e toque no cartão dele.</li>
+    </ol>
+
+    <h2>Integrantes do grupo</h2>
+    <div class="caixa">
+      <ul>
+        <li>Nome completo — RA</li>
+        <li>Nome completo — RA</li>
+        <li>Nome completo — RA</li>
+        <li>Nome completo — RA</li>
+      </ul>
+    </div>
+
+    <h2>Créditos</h2>
+    <p class="nota">Dados de mapa © colaboradores do OpenStreetMap (ODbL). A-Frame e AR.js (licença MIT). Leaflet (BSD-2).</p>
+  </main>
+</body>
+</html>

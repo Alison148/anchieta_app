@@ -1,0 +1,17 @@
+{
+  "name": "RA Campus Anchieta",
+  "short_name": "RA Anchieta",
+  "description": "Realidade Aumentada markerless (GPS) com a localização dos prédios do Campus Prof. Pedro C. Fornari.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0b3d91",
+  "theme_color": "#0b3d91",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icone.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
